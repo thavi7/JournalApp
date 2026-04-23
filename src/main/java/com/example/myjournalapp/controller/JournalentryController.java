@@ -1,7 +1,9 @@
 package com.example.myjournalapp.controller;
 
 import com.example.myjournalapp.entity.JournalEntry;
+import com.example.myjournalapp.entity.User;
 import com.example.myjournalapp.services.JournalEntryService;
+import com.example.myjournalapp.services.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -18,10 +20,14 @@ public class JournalentryController {
 
     @Autowired
     private JournalEntryService journalEntryService;
+    @Autowired
+    private UserService userService;
 
-    @GetMapping
-    public ResponseEntity<?> getAll(){
-        List<JournalEntry> entry = journalEntryService.getEntry();
+
+    @GetMapping("{username}")
+    public ResponseEntity<?> getAllJournalEntriesOfUser(@PathVariable String username){
+        User user = userService.findUserName(username);
+        List<JournalEntry> entry = user.getJournalEntries();
         if(entry!=null && !entry.isEmpty()){
             return new ResponseEntity<>(entry, HttpStatus.OK);
         }else{
@@ -39,25 +45,25 @@ public class JournalentryController {
         }
     }
 
-    @PostMapping
-    public ResponseEntity<?> createEntry(@RequestBody JournalEntry myentry){
+    @PostMapping("{username}")
+    public ResponseEntity<?> createEntry(@RequestBody JournalEntry myentry,@PathVariable String username){
         try{
-            myentry.setDate(LocalDateTime.now());
-            journalEntryService.saveEntry(myentry);
+            journalEntryService.saveEntry(myentry,username);
             return new ResponseEntity<>(myentry, HttpStatus.CREATED);
         } catch (Exception e) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
     }
 
-    @DeleteMapping("id/{myid}")
-    public ResponseEntity<?> deleteById(@PathVariable ObjectId myid){
-         journalEntryService.deleteById(myid);
+    @DeleteMapping("id/{username}/{myid}")
+    public ResponseEntity<?> deleteById(@PathVariable ObjectId myid,@PathVariable String username){
+         journalEntryService.deleteById(myid,username);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-    @PutMapping("id/{myid}")
-    public ResponseEntity<?> updateEntryById(@PathVariable ObjectId myid,@RequestBody JournalEntry newEntry){
+    @PutMapping("id/{username}/{myid}")
+    public ResponseEntity<?> updateEntryById(@PathVariable String username,@PathVariable ObjectId myid,@RequestBody JournalEntry newEntry){
+
         JournalEntry old = journalEntryService.findById(myid).orElse(null);
         if(old !=null)
         {
